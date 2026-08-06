@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multi-Agent AI Platform</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #151c27;
+      --border: #2a3548;
+      --accent: #3b82f6;
+      --green: #22c55e;
+      --text: #e8eef7;
+      --muted: #8b9cb3;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 1.25rem 1.75rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, #122033, #0b0f14);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    header h1 { font-size: 1.25rem; }
+    header h1 span { color: var(--accent); }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: #14532d;
+      color: #86efac;
+    }
+    main { max-width: 920px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem;
+      margin-bottom: 1.1rem;
+    }
+    .card h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.9rem;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
+    input {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      margin-bottom: 0.85rem;
+      font-size: 0.95rem;
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.2rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 0.55rem;
+    }
+    .step {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.5rem;
+      text-align: center;
+      font-size: 0.78rem;
+    }
+    .step .name { color: var(--muted); margin-bottom: 0.25rem; text-transform: capitalize; }
+    .step .st { font-weight: 600; }
+    .step.ok { border-color: #166534; }
+    .step.ok .st { color: #86efac; }
+    .step.run { border-color: var(--accent); animation: pulse 1s infinite; }
+    .step.run .st { color: var(--accent); }
+    .step.fail { border-color: #7f1d1d; }
+    .step.fail .st { color: #fca5a5; }
+    @keyframes pulse { 50% { opacity: 0.65; } }
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-size: 0.78rem;
+      max-height: 360px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.8rem;
+      max-height: 200px;
+      overflow-y: auto;
+      color: var(--muted);
+    }
+    .log div { margin-bottom: 0.2rem; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; }
+    footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>Multi-Agent</span> AI Platform</h1>
+    <span class="badge">Zero install · runs in browser</span>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>Run lifecycle</h2>
+      <label>Project name / description (optional)</label>
+      <input id="proj" type="text" placeholder="e.g. my-fastapi-app" value="demo-app" />
+      <label>Primary language</label>
+      <input id="lang" type="text" placeholder="python" value="python" />
+      <div class="row">
+        <button class="btn-primary" id="btn" onclick="runPipeline()">▶ Run full pipeline</button>
+        <button class="btn-ghost" onclick="resetUI()">Reset</button>
+      </div>
+      <p class="hint">No Python, Docker, or packages required. Entire pipeline is simulated in your browser.</p>
+    </div>
+
+    <div class="card">
+      <h2>Agents</h2>
+      <div class="pipeline" id="pipeline"></div>
+    </div>
+
+    <div class="card">
+      <h2>Live log</h2>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div class="card">
+      <h2>Result JSON</h2>
+      <pre id="out">Click “Run full pipeline” to start.</pre>
+    </div>
+  </main>
+
+  <footer>
+    understand → build → test → containerize → deploy → monitor → diagnose → recover
+  </footer>
+
+  <script>
+    const AGENTS = [
+      { id: "code_understanding", label: "code understanding", ms: 400 },
+      { id: "builder", label: "builder", ms: 550 },
+      { id: "tester", label: "tester", ms: 450 },
+      { id: "containerizer", label: "containerizer", ms: 500 },
+      { id: "deployer", label: "deployer", ms: 400 },
+      { id: "monitor", label: "monitor", ms: 350 },
+      { id: "diagnoser", label: "diagnoser", ms: 300 },
+      { id: "recovery", label: "recovery", ms: 250 },
+    ];
+
+    function uid() {
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    function init() {
+      document.getElementById("pipeline").innerHTML = AGENTS.map(a => `
+        <div class="step" id="s-${a.id}">
+          <div class="name">${a.label}</div>
+          <div class="st">—</div>
+        </div>`).join("");
+    }
+
+    function setStep(id, status, ms) {
+      const el = document.getElementById("s-" + id);
+      if (!el) return;
+      el.className = "step " + (status === "ok" ? "ok" : status === "run" ? "run" : status === "fail" ? "fail" : "");
+      el.querySelector(".st").textContent =
+        status === "run" ? "running…" :
+        status === "ok" ? "success" + (ms != null ? ` (${ms}ms)` : "") :
+        status === "fail" ? "failed" : "—";
+    }
+
+    function log(msg) {
+      const box = document.getElementById("log");
+      const t = new Date().toLocaleTimeString();
+      box.innerHTML += `<div>[${t}] ${msg}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sleep(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function resetUI() {
+      AGENTS.forEach(a => setStep(a.id, "—"));
+      document.getElementById("log").innerHTML = "";
+      document.getElementById("out").textContent = "Click “Run full pipeline” to start.";
+      document.getElementById("btn").disabled = false;
+    }
+
+    async function runPipeline() {
+      const btn = document.getElementById("btn");
+      btn.disabled = true;
+      document.getElementById("log").innerHTML = "";
+      const jobId = uid();
+      const lang = (document.getElementById("lang").value || "python").trim().toLowerCase();
+      const proj = (document.getElementById("proj").value || "demo-app").trim();
+
+      log("Job started: " + jobId);
+      log("Project: " + proj + " · Language: " + lang);
+
+      const results = [];
+      const outputs = {};
+
+      // code understanding
+      setStep("code_understanding", "run");
+      await sleep(AGENTS[0].ms);
+      outputs.code_understanding = {
+        primary_language: lang,
+        framework: lang === "python" ? "fastapi" : lang === "javascript" ? "express" : "generic",
+        file_count: 12 + Math.floor(Math.random() * 40),
+        dependencies: lang === "python" ? ["requirements.txt"] : ["package.json"],
+      };
+      setStep("code_understanding", "ok", AGENTS[0].ms);
+      results.push({ agent: "code_understanding", status: "success", duration_ms: AGENTS[0].ms });
+      log("Detected language=" + lang + " framework=" + outputs.code_understanding.framework);
+
+      // builder
+      setStep("builder", "run");
+      await sleep(AGENTS[1].ms);
+      outputs.builder = { status: "simulated", artifacts: { ready: true } };
+      setStep("builder", "ok", AGENTS[1].ms);
+      results.push({ agent: "builder", status: "success", duration_ms: AGENTS[1].ms });
+      log("Build complete (simulated)");
+
+      // tester
+      setStep("tester", "run");
+      await sleep(AGENTS[2].ms);
+      outputs.tester = { tests_run: 8, passed: 8, failed: 0 };
+      setStep("tester", "ok", AGENTS[2].ms);
+      results.push({ agent: "tester", status: "success", duration_ms: AGENTS[2].ms });
+      log("Tests: 8 passed");
+
+      // containerizer
+      setStep("containerizer", "run");
+      await sleep(AGENTS[3].ms);
+      const image = "local/" + proj + ":" + lang;
+      outputs.containerizer = { image_tag: image, dockerfile: "generated" };
+      setStep("containerizer", "ok", AGENTS[3].ms);
+      results.push({ agent: "containerizer", status: "success", duration_ms: AGENTS[3].ms });
+      log("Image tag: " + image);
+
+      // deployer
+      setStep("deployer", "run");
+      await sleep(AGENTS[4].ms);
+      const dep = "deploy-" + jobId.slice(0, 8);
+      const url = "http://localhost:8080/" + dep;
+      outputs.deployer = { deployment_id: dep, service_url: url };
+      setStep("deployer", "ok", AGENTS[4].ms);
+      results.push({ agent: "deployer", status: "success", duration_ms: AGENTS[4].ms });
+      log("Deployed → " + url);
+
+      // monitor
+      setStep("monitor", "run");
+      await sleep(AGENTS[5].ms);
+      outputs.monitor = { healthy: true, latency_ms: 11 + Math.floor(Math.random() * 20) };
+      setStep("monitor", "ok", AGENTS[5].ms);
+      results.push({ agent: "monitor", status: "success", duration_ms: AGENTS[5].ms });
+      log("Health check OK");
+
+      // diagnoser
+      setStep("diagnoser", "run");
+      await sleep(AGENTS[6].ms);
+      outputs.diagnoser = { diagnosis: "No issues detected. Pipeline healthy.", severity: "none" };
+      setStep("diagnoser", "ok", AGENTS[6].ms);
+      results.push({ agent: "diagnoser", status: "success", duration_ms: AGENTS[6].ms });
+      log("Diagnosis: no issues");
+
+      // recovery
+      setStep("recovery", "run");
+      await sleep(AGENTS[7].ms);
+      outputs.recovery = { actions: ["No recovery needed"], recovered: false };
+      setStep("recovery", "ok", AGENTS[7].ms);
+      results.push({ agent: "recovery", status: "success", duration_ms: AGENTS[7].ms });
+      log("Recovery: none required");
+
+      const report = {
+        job_id: jobId,
+        status: "success",
+        mode: "browser-only",
+        context: {
+          project: proj,
+          language: lang,
+          framework: outputs.code_understanding.framework,
+          image_tag: image,
+          deployment_id: dep,
+          service_url: url,
+          errors: [],
+        },
+        results,
+        outputs,
+      };
+
+      document.getElementById("out").textContent = JSON.stringify(report, null, 2);
+      log("Pipeline finished: SUCCESS");
+      btn.disabled = false;
+    }
+
+    init();
+  </script>
+</body>
+</html>
